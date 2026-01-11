@@ -1,9 +1,10 @@
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 
 from news.filters import PostFilter
-from news.models import Post
+from news.models import Post, Category
 from news.forms import PostForm
 
 
@@ -75,3 +76,25 @@ class PostDeleteView(PermissionRequiredMixin, DeleteView):
     template_name = 'news/post_delete.html'
     success_url = '/news/'
     permission_required = "news.delete_post"
+
+
+class CategoryListView(ListView):
+    model = Category
+    context_object_name = 'categories'
+    template_name = 'news/category_list.html'
+
+
+@login_required
+def subscribe(request, category_id):
+    category = Category.objects.get(id=category_id)
+    user = request.user
+    category.subscribers.add(user)
+    return redirect(request.META['HTTP_REFERER'])
+
+
+@login_required
+def unsubscribe(request, category_id):
+    category = Category.objects.get(id=category_id)
+    user = request.user
+    category.subscribers.remove(user)
+    return redirect(request.META['HTTP_REFERER'])
